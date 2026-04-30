@@ -1,10 +1,45 @@
 "use client";
 
-import { ArrowRight, Mail, Phone } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, CheckCircle, Mail, Phone, XCircle } from "lucide-react";
 import { Icon } from "@/components/shared/icon";
 import { siteConfig } from "@/config/site";
 
+type Status = "idle" | "loading" | "success" | "error";
+
 export function Contact() {
+  const [status, setStatus] = useState<Status>("idle");
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setStatus("loading");
+    const form = e.currentTarget;
+    const data = {
+      access_key: "bb829846-82b4-4ba7-85b7-26c5ced1d087",
+      name: (form.elements.namedItem("name") as HTMLInputElement).value,
+      email: (form.elements.namedItem("email") as HTMLInputElement).value,
+      message: (form.elements.namedItem("project") as HTMLTextAreaElement).value,
+      subject: "New Portfolio Contact",
+      replyto: (form.elements.namedItem("email") as HTMLInputElement).value,
+    };
+    try {
+      const res = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(data),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setStatus("success");
+        form.reset();
+      } else {
+        setStatus("error");
+      }
+    } catch {
+      setStatus("error");
+    }
+  }
+
   return (
     <section
       id="contact"
@@ -33,7 +68,7 @@ export function Contact() {
           </div>
 
           <form
-            onSubmit={(e) => e.preventDefault()}
+            onSubmit={handleSubmit}
             className="mx-auto mt-10 max-w-3xl space-y-4"
           >
             <div className="grid gap-4 sm:grid-cols-2">
@@ -43,6 +78,7 @@ export function Contact() {
                   type="text"
                   name="name"
                   placeholder="Name"
+                  required
                   autoComplete="name"
                   className="w-full rounded-full bg-white/75 px-6 py-4 text-[14px] text-foreground placeholder:text-foreground/45 ring-1 ring-black/[0.05] backdrop-blur-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-foreground/40"
                 />
@@ -53,6 +89,7 @@ export function Contact() {
                   type="email"
                   name="email"
                   placeholder="Email"
+                  required
                   autoComplete="email"
                   className="w-full rounded-full bg-white/75 px-6 py-4 text-[14px] text-foreground placeholder:text-foreground/45 ring-1 ring-black/[0.05] backdrop-blur-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-foreground/40"
                 />
@@ -65,26 +102,46 @@ export function Contact() {
                 name="project"
                 rows={6}
                 placeholder="Project description…"
+                required
                 className="w-full resize-none rounded-3xl bg-white/75 px-6 py-4 text-[14px] text-foreground placeholder:text-foreground/45 ring-1 ring-black/[0.05] backdrop-blur-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-foreground/40"
               />
             </label>
 
+            {status === "success" && (
+              <div className="flex items-center gap-2 rounded-2xl bg-teal-subtle px-5 py-3 text-[14px] font-medium text-teal">
+                <Icon icon={CheckCircle} className="size-4 shrink-0" />
+                Message sent! I&rsquo;ll reply within 24 hours.
+              </div>
+            )}
+
+            {status === "error" && (
+              <div className="flex items-center gap-2 rounded-2xl bg-red-50 px-5 py-3 text-[14px] font-medium text-red-600">
+                <Icon icon={XCircle} className="size-4 shrink-0" />
+                Something went wrong. Please try again.
+              </div>
+            )}
+
             <button
               type="submit"
-              className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-foreground px-8 py-4 text-[14px] font-medium text-background transition-all hover:bg-foreground/85"
+              disabled={status === "loading"}
+              className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-foreground px-8 py-4 text-[14px] font-medium text-background transition-all hover:bg-foreground/85 disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              Submit
-              <Icon
-                icon={ArrowRight}
-                className="size-4 transition-transform group-hover:translate-x-0.5"
-              />
+              {status === "loading" ? "Sending…" : "Submit"}
+              {status !== "loading" && (
+                <Icon
+                  icon={ArrowRight}
+                  className="size-4 transition-transform group-hover:translate-x-0.5"
+                />
+              )}
             </button>
           </form>
 
           <div className="mx-auto mt-8 flex max-w-3xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13px] text-foreground/60">
             <span>or reach me directly:</span>
             <a
-              href={`mailto:${siteConfig.email}`}
+              href={`https://mail.google.com/mail/?view=cm&to=${siteConfig.email}`}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 hover:text-foreground"
             >
               <Icon icon={Mail} className="size-3.5" />
